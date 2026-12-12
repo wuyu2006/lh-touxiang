@@ -836,13 +836,13 @@
           </label>
 
           <div class="field">
-            <div class="top"><span>乐魂大小</span><span class="val" id="sizeLabel">56%</span></div>
-            <input id="sizeRange" type="range" min="10" max="120" step="1" value="56" />
+            <div class="top"><span>乐魂大小</span><span class="val" id="sizeLabel">64%</span></div>
+            <input id="sizeRange" type="range" min="10" max="120" step="1" value="64" />
           </div>
 
           <div class="field">
-            <div class="top"><span>旋转</span><span class="val" id="rotationLabel">0°</span></div>
-            <input id="rotationRange" type="range" min="-180" max="180" step="1" value="0" />
+            <div class="top"><span>旋转</span><span class="val" id="rotationLabel">-14°</span></div>
+            <input id="rotationRange" type="range" min="-180" max="180" step="1" value="-14" />
           </div>
 
           <div class="file-pill">
@@ -853,7 +853,7 @@
           <div class="status" id="soulStatus" style="text-align:left;margin-top:-4px"></div>
 
           <div class="row grow">
-            <button id="resetBtn" class="mc-btn" type="button">居中</button>
+            <button id="resetBtn" class="mc-btn" type="button">复位</button>
             <button id="saveBtn" class="mc-btn gold" type="button">保存 PNG</button>
           </div>
           <button id="newBtn" class="mc-btn danger" type="button">换一张重做</button>
@@ -936,10 +936,10 @@
 
   const compose = {
     soul: null,
-    soulW: OUTPUT * 0.56,   // 输出空间里的宽度
-    cx: OUTPUT / 2,         // 乐魂中心
-    cy: OUTPUT * 0.58,
-    rotation: 0,
+    soulW: OUTPUT * 0.64,   // 输出空间里的宽度
+    cx: OUTPUT * 0.80,      // 乐魂中心（默认压在右下角）
+    cy: OUTPUT * 0.79,
+    rotation: -14,
     circle: false,
     transparent: false,
   };
@@ -1283,11 +1283,11 @@
   };
 
   const resetSoul = () => {
-    compose.soulW = OUTPUT * 0.56;
-    compose.cx = OUTPUT / 2;
-    compose.cy = OUTPUT * 0.58;
-    compose.rotation = -3;
-    rotationRange.value = '-3';
+    compose.soulW = OUTPUT * 0.64;
+    compose.cx = OUTPUT * 0.80;
+    compose.cy = OUTPUT * 0.79;
+    compose.rotation = -14;
+    rotationRange.value = '-14';
     drawResult();
   };
 
