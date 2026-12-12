@@ -1,943 +1,1558 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>乐魂头像制作器</title>
-  <style>
-    :root {
-      --grass: #4caf35;
-      --grass-dark: #2f7d22;
-      --dirt: #7a4a24;
-      --dirt-dark: #4f2d16;
-      --stone: #8b8b8b;
-      --stone-dark: #555;
-      --sand: #d8c58a;
-      --panel: rgba(28, 24, 19, 0.92);
-      --text: #f6f1d8;
-      --muted: #c9bd98;
-      --danger: #ff6b6b;
-      --shadow: rgba(0, 0, 0, 0.35);
-    }
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>乐魂头像制作器 · Minecraft 风格</title>
+<meta name="description" content="上传图片，裁成 1:1，叠上乐魂，一键导出 1024×1024 头像。纯本地处理，Minecraft 像素风界面。" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23ffffff'/%3E%3Crect x='4' y='6' width='2' height='2' fill='%23333333'/%3E%3Crect x='10' y='6' width='2' height='2' fill='%23333333'/%3E%3Crect x='6' y='10' width='4' height='1' fill='%23bbbbbb'/%3E%3C/svg%3E" />
+<style>
+  /* ============================================================
+     Tokens
+     ============================================================ */
+  :root {
+    --ink: #171712;
+    --stone: #7d7d7d;
+    --stone-hi: #b6b6b6;
+    --stone-lo: #4a4a4a;
+    --grass: #5cbf43;
+    --grass-hi: #7bd85f;
+    --grass-lo: #2d7a20;
+    --gold: #e8b52e;
+    --gold-hi: #ffd863;
+    --gold-lo: #a2761a;
+    --dirt: #7a4a24;
+    --text: #f6f2df;
+    --muted: #cfc4a2;
+    --danger: #d2543c;
+    --sky: #8ecae6;
+    --shadow: rgba(0, 0, 0, .35);
+  }
 
-    * {
-      box-sizing: border-box;
-    }
+  * { box-sizing: border-box; }
 
-    body {
-      margin: 0;
-      min-height: 100vh;
-      color: var(--text);
-      font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
-      background:
-        linear-gradient(45deg, rgba(0,0,0,.08) 25%, transparent 25%),
-        linear-gradient(-45deg, rgba(0,0,0,.08) 25%, transparent 25%),
-        linear-gradient(45deg, transparent 75%, rgba(255,255,255,.05) 75%),
-        linear-gradient(-45deg, transparent 75%, rgba(255,255,255,.05) 75%),
-        linear-gradient(#75b843 0 18%, #7a4a24 18% 100%);
-      background-size: 48px 48px, 48px 48px, 48px 48px, 48px 48px, cover;
-      background-position: 0 0, 0 24px, 24px -24px, -24px 0, center;
-    }
+  html, body { min-height: 100%; }
 
-    .app {
-      width: min(1180px, calc(100% - 28px));
-      margin: 0 auto;
-      padding: 28px 0 40px;
-    }
+  body {
+    margin: 0;
+    padding: 0 0 96px;
+    color: var(--text);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    background: #7fc4e8;
+    background-image:
+      radial-gradient(120% 70% at 50% 0%, #a8dcf4 0%, #7fc4e8 45%, #6fb6dc 100%);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
 
-    header {
-      border: 5px solid #1d1d1d;
-      background: linear-gradient(#5bbd38 0 42%, #3d8c28 42% 100%);
-      box-shadow: 8px 8px 0 var(--shadow);
-      padding: 18px;
-      margin-bottom: 22px;
-      text-align: center;
-      image-rendering: pixelated;
-    }
+  /* pixel clouds */
+  body::before {
+    content: "";
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 96px;
+    height: 190px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='90'%3E%3Cg fill='%23ffffff' opacity='0.92'%3E%3Crect x='12' y='34' width='74' height='18'/%3E%3Crect x='26' y='22' width='46' height='12'/%3E%3Crect x='150' y='52' width='58' height='14'/%3E%3Crect x='166' y='40' width='30' height='12'/%3E%3C/g%3E%3Cg fill='%23ffffff' opacity='0.55'%3E%3Crect x='96' y='70' width='40' height='10'/%3E%3Crect x='228' y='18' width='26' height='10'/%3E%3C/g%3E%3C/svg%3E");
+    background-repeat: repeat-x;
+    background-size: 520px auto;
+    background-position: 0 0;
+    animation: drift 90s linear infinite;
+    pointer-events: none;
+    z-index: 0;
+  }
 
-    h1 {
-      margin: 0;
-      font-size: clamp(28px, 5vw, 52px);
-      letter-spacing: 4px;
-      text-shadow: 3px 3px 0 #1f5217, 5px 5px 0 rgba(0,0,0,.32);
-    }
+  @keyframes drift {
+    from { background-position: 0 0; }
+    to { background-position: 520px 96px; }
+  }
 
-    .subtitle {
-      margin: 10px auto 0;
-      color: #fff9c8;
-      font-weight: 700;
-      line-height: 1.6;
-    }
+  /* grass ground */
+  body::after {
+    content: "";
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 88px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Crect width='64' height='64' fill='%23764a26'/%3E%3Crect width='64' height='14' fill='%235cbf43'/%3E%3Crect y='14' width='64' height='5' fill='%233f8f2b'/%3E%3Cg fill='%23613c1d'%3E%3Crect x='6' y='26' width='9' height='8'/%3E%3Crect x='28' y='40' width='11' height='9'/%3E%3Crect x='46' y='26' width='8' height='7'/%3E%3Crect x='14' y='52' width='7' height='6'/%3E%3C/g%3E%3Cg fill='%238a5a30'%3E%3Crect x='36' y='22' width='7' height='6'/%3E%3Crect x='4' y='40' width='8' height='7'/%3E%3C/g%3E%3C/svg%3E");
+    background-repeat: repeat-x;
+    background-size: 64px 64px;
+    image-rendering: pixelated;
+    pointer-events: none;
+    z-index: 0;
+  }
 
-    .panel {
-      border: 5px solid #1d1d1d;
-      background: var(--panel);
-      box-shadow: 8px 8px 0 var(--shadow);
-      padding: 18px;
-    }
+  .app {
+    position: relative;
+    z-index: 1;
+    width: min(1120px, calc(100% - 28px));
+    margin: 0 auto;
+    padding: 34px 0 20px;
+  }
 
-    .step {
-      display: none;
-      animation: pop .18s ease-out;
-    }
+  /* ============================================================
+     Hero
+     ============================================================ */
+  .hero {
+    text-align: center;
+    margin-bottom: 22px;
+  }
 
-    .step.active {
-      display: block;
-    }
+  .hero-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border: 3px solid var(--ink);
+    background: linear-gradient(#3d3d3d, #2a2a2a);
+    box-shadow: inset 0 3px 0 rgba(255,255,255,.14), 0 4px 0 rgba(0,0,0,.28);
+    color: var(--gold-hi);
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: .22em;
+    text-transform: uppercase;
+  }
 
-    @keyframes pop {
-      from { transform: translateY(8px); opacity: 0; }
-      to { transform: translateY(0); opacity: 1; }
-    }
+  .hero-tag i {
+    width: 8px;
+    height: 8px;
+    background: var(--grass-hi);
+    box-shadow: 0 0 8px var(--grass-hi);
+    animation: blink 1.6s steps(2, end) infinite;
+  }
 
-    .upload-card {
-      border: 4px dashed #111;
-      background: linear-gradient(135deg, #5a5a5a, #3b3b3b);
-      padding: 28px;
-      min-height: 300px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      cursor: pointer;
-      transition: transform .12s ease, filter .12s ease, border-color .12s ease;
-    }
+  @keyframes blink { 50% { opacity: .25; } }
 
-    .upload-card.drag-over {
-      border-color: #fff4b0;
-      filter: brightness(1.15);
-      transform: translateY(-4px);
-      background: linear-gradient(135deg, #6ecf45, #3d8c28);
-    }
+  h1 {
+    margin: 14px 0 6px;
+    font-size: clamp(28px, 4.8vw, 50px);
+    font-weight: 900;
+    letter-spacing: .06em;
+    color: #fffdf2;
+    text-shadow:
+      2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 2px 0 var(--ink), 0 -2px 0 var(--ink),
+      2px 2px 0 var(--ink), -2px 2px 0 var(--ink), 2px -2px 0 var(--ink), -2px -2px 0 var(--ink),
+      0 6px 0 rgba(0, 0, 0, .32);
+    line-height: 1.12;
+  }
 
-    .upload-icon {
-      width: 88px;
-      height: 88px;
-      border: 4px solid #111;
-      background: linear-gradient(#9ad86e 0 45%, #4a9a32 45% 100%);
-      box-shadow: inset 4px 4px 0 rgba(255,255,255,.35), inset -4px -4px 0 rgba(0,0,0,.28), 5px 5px 0 rgba(0,0,0,.4);
-      display: grid;
-      place-items: center;
-      font-size: 42px;
-      margin-bottom: 16px;
-    }
+  .hero p {
+    margin: 0;
+    color: #1e3a2a;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, .45);
+  }
 
-    .upload-card h2,
-    .editor-title {
-      margin: 0 0 12px;
-      font-size: 22px;
-      color: #fff5b7;
-      text-shadow: 2px 2px 0 #000;
-    }
+  /* ============================================================
+     Step hotbar
+     ============================================================ */
+  .hotbar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin: 0 auto 20px;
+    width: fit-content;
+    padding: 8px;
+    border: 4px solid var(--ink);
+    background: linear-gradient(#5f5f5f, #454545);
+    box-shadow: inset 0 4px 0 rgba(255,255,255,.16), inset 0 -4px 0 rgba(0,0,0,.35), 0 8px 0 rgba(0,0,0,.3);
+  }
 
-    .tip {
-      color: var(--muted);
-      line-height: 1.7;
-      margin: 0 0 14px;
-    }
+  .slot {
+    position: relative;
+    width: 92px;
+    padding: 8px 6px 10px;
+    border: 3px solid #2f2f2f;
+    background: linear-gradient(#8d8d8d, #6d6d6d);
+    box-shadow: inset 3px 3px 0 #b9b9b9, inset -3px -3px 0 #4c4c4c;
+    color: #22221c;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: .06em;
+    cursor: pointer;
+    transition: transform .12s ease, filter .12s ease;
+  }
 
-    .file-input {
-      display: none;
-    }
+  .slot:hover { filter: brightness(1.08); }
 
-    .pixel-btn,
-    .file-label {
-      appearance: none;
-      border: 4px solid #111;
-      background: linear-gradient(#b9b9b9 0 45%, #777 45% 100%);
-      color: #111;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      font-size: 16px;
-      font-weight: 900;
-      padding: 12px 16px;
-      text-decoration: none;
-      box-shadow: inset 3px 3px 0 rgba(255,255,255,.45), inset -3px -3px 0 rgba(0,0,0,.28), 4px 4px 0 rgba(0,0,0,.45);
-      transition: transform .08s ease, filter .12s ease;
-      user-select: none;
-    }
+  .slot .num {
+    position: absolute;
+    top: 2px;
+    left: 5px;
+    color: #efefef;
+    font-size: 10px;
+    text-shadow: 1px 1px 0 #333;
+  }
 
-    .pixel-btn:hover,
-    .file-label:hover {
-      filter: brightness(1.08);
-    }
+  .slot .icon {
+    display: grid;
+    place-items: center;
+    height: 26px;
+    margin-bottom: 4px;
+  }
 
-    .pixel-btn:active,
-    .file-label:active {
-      transform: translate(3px, 3px);
-      box-shadow: inset 3px 3px 0 rgba(0,0,0,.25), 1px 1px 0 rgba(0,0,0,.45);
-    }
+  .slot .icon svg { width: 26px; height: 26px; image-rendering: pixelated; }
 
-    .pixel-btn.primary {
-      background: linear-gradient(#7ee35c 0 45%, #3a9e28 45% 100%);
-    }
+  .slot.active {
+    background: linear-gradient(#c9e7a4, #9ed06f);
+    box-shadow: inset 3px 3px 0 #eaf7d8, inset -3px -3px 0 #5f8f3b, 0 0 0 3px #fff, 0 0 18px rgba(255, 255, 255, .55);
+    transform: translateY(-2px);
+  }
 
-    .pixel-btn.gold {
-      background: linear-gradient(#ffe08a 0 45%, #c99122 45% 100%);
-    }
+  .slot.done {
+    background: linear-gradient(#a8cf7f, #82b056);
+    color: #1f3313;
+  }
 
-    .pixel-btn.danger {
-      background: linear-gradient(#ff9696 0 45%, #bd3c3c 45% 100%);
-      color: #210606;
-    }
+  .slot.done::after {
+    content: "✔";
+    position: absolute;
+    top: 2px;
+    right: 5px;
+    font-size: 10px;
+    color: #2c5a17;
+  }
 
-    .status {
-      margin-top: 12px;
-      min-height: 24px;
-      color: #b9ffb2;
-      font-weight: 800;
-    }
+  .xp {
+    width: 150px;
+    height: 16px;
+    margin-left: 6px;
+    border: 3px solid var(--ink);
+    background: #2b2b2b;
+    box-shadow: inset 0 3px 0 rgba(0,0,0,.6);
+    overflow: hidden;
+  }
 
-    .status.error {
-      color: var(--danger);
-    }
+  .xp i {
+    display: block;
+    height: 100%;
+    width: 0;
+    background: linear-gradient(#b6ff6a, #6fd12a);
+    box-shadow: inset 0 3px 0 rgba(255,255,255,.4);
+    transition: width .4s cubic-bezier(.3, 1.4, .5, 1);
+  }
 
-    .crop-layout,
-    .compose-layout {
-      display: grid;
-      grid-template-columns: minmax(280px, 1fr) 320px;
-      gap: 18px;
-      align-items: start;
-    }
+  /* ============================================================
+     Panel
+     ============================================================ */
+  .panel {
+    position: relative;
+    padding: 22px;
+    border: 4px solid var(--ink);
+    background-color: #7b7b7b;
+    background-image:
+      linear-gradient(180deg, rgba(255,255,255,.09), rgba(0,0,0,.14)),
+      repeating-linear-gradient(0deg, rgba(0,0,0,.06) 0 2px, transparent 2px 14px),
+      repeating-linear-gradient(90deg, rgba(255,255,255,.05) 0 2px, transparent 2px 14px);
+    box-shadow:
+      inset 0 4px 0 rgba(255,255,255,.22),
+      inset 0 -4px 0 rgba(0,0,0,.34),
+      inset 4px 0 0 rgba(255,255,255,.1),
+      inset -4px 0 0 rgba(0,0,0,.22),
+      0 10px 0 rgba(0,0,0,.3),
+      0 22px 46px rgba(0,0,0,.26);
+  }
 
-    .stage-wrap {
-      border: 5px solid #111;
-      background:
-        linear-gradient(45deg, #5b5b5b 25%, transparent 25%),
-        linear-gradient(-45deg, #5b5b5b 25%, transparent 25%),
-        linear-gradient(45deg, transparent 75%, #5b5b5b 75%),
-        linear-gradient(-45deg, transparent 75%, #5b5b5b 75%),
-        #777;
-      background-size: 28px 28px;
-      background-position: 0 0, 0 14px, 14px -14px, -14px 0;
-      padding: 14px;
-      overflow: auto;
-    }
+  .screen { display: none; }
 
-    canvas {
-      display: block;
-      max-width: 100%;
-      margin: 0 auto;
-      image-rendering: auto;
-      background: transparent;
-    }
+  .panel-narrow {
+    max-width: 860px;
+    margin: 0 auto;
+  }
 
-    #cropCanvas {
-      cursor: grab;
-      touch-action: none;
-    }
+  .screen.active {
+    display: block;
+    animation: pop .26s cubic-bezier(.2, 1.3, .4, 1);
+  }
 
-    #cropCanvas.dragging {
-      cursor: grabbing;
-    }
+  @keyframes pop {
+    from { transform: translateY(10px) scale(.994); opacity: 0; }
+    to { transform: none; opacity: 1; }
+  }
 
-    .side-panel {
-      border: 4px solid #111;
-      background: linear-gradient(135deg, #6c421f, #4b2a13);
-      padding: 16px;
-    }
+  .screen-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 3px solid rgba(0, 0, 0, .28);
+  }
 
-    .control {
-      margin-bottom: 16px;
-    }
+  .screen-head h2 {
+    margin: 0;
+    font-size: 19px;
+    letter-spacing: .05em;
+    color: #fffdf3;
+    text-shadow: 2px 2px 0 rgba(0, 0, 0, .5);
+  }
 
-    .control label {
-      display: flex;
-      justify-content: space-between;
-      gap: 12px;
-      font-weight: 900;
-      color: #fff4b0;
-      margin-bottom: 8px;
-    }
+  .screen-head .hint {
+    color: #ece5c8;
+    font-size: 11px;
+    line-height: 1.6;
+  }
 
-    .control small {
-      color: #eadfb2;
-      display: block;
-      line-height: 1.5;
-      margin-top: 6px;
-    }
+  /* ============================================================
+     Upload
+     ============================================================ */
+  .drop {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 9px;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 26px 18px 24px;
+    border: 4px dashed #3a3a3a;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.12), rgba(0,0,0,.1)),
+      #8a8a8a;
+    box-shadow: inset 0 0 0 4px rgba(255,255,255,.16), inset 0 -8px 0 rgba(0,0,0,.14);
+    text-align: center;
+    cursor: pointer;
+    transition: background .2s, border-color .2s, transform .2s;
+  }
 
-    input[type="range"] {
-      width: 100%;
-      accent-color: var(--grass);
-    }
+  .drop:hover { background: #969696; border-color: #2b2b2b; }
 
-    .row {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      align-items: center;
-    }
+  .drop.dragging {
+    border-color: var(--gold-hi);
+    background: #a8a06a;
+    transform: scale(1.005);
+  }
 
-    .hidden-note {
-      margin-top: 14px;
-      padding: 10px;
-      border-left: 6px solid #72d75a;
-      background: rgba(0,0,0,.25);
-      color: #efe7c4;
-      line-height: 1.6;
-    }
+  .drop-art svg {
+    width: 76px;
+    height: 76px;
+    image-rendering: pixelated;
+    filter: drop-shadow(0 6px 0 rgba(0,0,0,.28));
+  }
 
-    @media (max-width: 860px) {
-      .crop-layout,
-      .compose-layout {
-        grid-template-columns: 1fr;
-      }
+  .drop h2 {
+    margin: 2px 0 0;
+    font-size: 22px;
+    letter-spacing: .04em;
+    color: #fffdf3;
+    text-shadow: 3px 3px 0 rgba(0, 0, 0, .45);
+  }
 
-      .side-panel {
-        order: -1;
-      }
-    }
-  </style>
+  .drop p {
+    margin: 0;
+    max-width: 460px;
+    color: #f0ead2;
+    font-size: 12px;
+    line-height: 1.8;
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  .chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 12px;
+    border: 3px solid #2b2b2b;
+    background: #909090;
+    box-shadow: inset 2px 2px 0 #c2c2c2, inset -2px -2px 0 #5f5f5f;
+    color: #1c1c16;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .03em;
+  }
+
+  .chip i {
+    width: 9px;
+    height: 9px;
+    background: var(--grass-hi);
+  }
+
+  .chip:nth-child(2) i { background: var(--gold-hi); }
+  .chip:nth-child(3) i { background: #7cc7f0; }
+
+  .status {
+    min-height: 18px;
+    margin-top: 12px;
+    color: #eaf6d8;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .status.error { color: #ffb4a4; }
+
+  /* ============================================================
+     Buttons
+     ============================================================ */
+  .mc-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 20px;
+    border: 3px solid var(--ink);
+    background: linear-gradient(#a9a9a9, #7f7f7f);
+    box-shadow: inset 3px 3px 0 #d2d2d2, inset -3px -3px 0 #565656, 0 5px 0 rgba(0,0,0,.3);
+    color: #1d1d17;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: .05em;
+    cursor: pointer;
+    user-select: none;
+    transition: transform .08s ease, filter .15s ease;
+  }
+
+  .mc-btn:hover { filter: brightness(1.1); }
+
+  .mc-btn:active {
+    transform: translateY(3px);
+    box-shadow: inset -3px -3px 0 #d2d2d2, inset 3px 3px 0 #565656, 0 2px 0 rgba(0,0,0,.3);
+  }
+
+  .mc-btn:disabled { filter: grayscale(.6) brightness(.9); cursor: not-allowed; }
+
+  .mc-btn.primary {
+    background: linear-gradient(var(--grass-hi), var(--grass));
+    box-shadow: inset 3px 3px 0 #b6f09a, inset -3px -3px 0 var(--grass-lo), 0 5px 0 rgba(0,0,0,.3);
+    color: #10250a;
+  }
+
+  .mc-btn.gold {
+    background: linear-gradient(var(--gold-hi), var(--gold));
+    box-shadow: inset 3px 3px 0 #fff0b8, inset -3px -3px 0 var(--gold-lo), 0 5px 0 rgba(0,0,0,.3);
+    color: #2a1d00;
+  }
+
+  .mc-btn.danger {
+    background: linear-gradient(#e07a63, var(--danger));
+    box-shadow: inset 3px 3px 0 #ffb3a2, inset -3px -3px 0 #8c2f1f, 0 5px 0 rgba(0,0,0,.3);
+    color: #2a0b06;
+  }
+
+  .mc-btn.small { min-height: 38px; padding: 0 14px; font-size: 12px; }
+
+  /* ============================================================
+     Stage (crop / compose)
+     ============================================================ */
+  .stage-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 560px) minmax(300px, 1fr);
+    gap: 24px;
+    align-items: start;
+    justify-content: center;
+  }
+
+  .frame {
+    position: relative;
+    width: 100%;
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 12px;
+    border: 4px solid #241608;
+    background:
+      repeating-linear-gradient(90deg, #7a5230 0 18px, #6d4826 18px 19px),
+      #6d4826;
+    box-shadow: inset 0 0 0 4px #3a2410, 0 10px 0 rgba(0,0,0,.32);
+  }
+
+  .frame canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1 / 1;
+    background: #1e1e1e;
+    box-shadow: inset 0 0 0 3px rgba(0,0,0,.55);
+    touch-action: none;
+    cursor: grab;
+  }
+
+  .frame canvas.grabbing { cursor: grabbing; }
+
+  .frame canvas:focus-visible {
+    outline: 4px solid var(--gold-hi);
+    outline-offset: 2px;
+  }
+
+  .frame .badge {
+    position: absolute;
+    top: -13px;
+    left: 14px;
+    padding: 3px 10px;
+    border: 3px solid var(--ink);
+    background: linear-gradient(#4e4e4e, #333);
+    color: var(--gold-hi);
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: .18em;
+  }
+
+  /* controls */
+  .controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px;
+    border: 4px solid #2c2c2c;
+    background: linear-gradient(180deg, #6f6f6f, #5c5c5c);
+    box-shadow: inset 0 4px 0 rgba(255,255,255,.16), inset 0 -4px 0 rgba(0,0,0,.3);
+  }
+
+  .field { display: flex; flex-direction: column; gap: 7px; }
+
+  .field .top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    color: #fdf8e2;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: .04em;
+  }
+
+  .field .val {
+    padding: 1px 8px;
+    border: 2px solid #2b2b2b;
+    background: #b7b7b7;
+    color: #1c1c17;
+    font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+    font-size: 11px;
+    font-weight: 800;
+  }
+
+  .field small {
+    color: #ded4b2;
+    font-size: 10.5px;
+    line-height: 1.6;
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 22px;
+    margin: 0;
+    border: 3px solid var(--ink);
+    background: #2a2a2a;
+    box-shadow: inset 0 3px 0 rgba(0, 0, 0, .65);
+    cursor: pointer;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 26px;
+    margin-top: -1px;
+    border: 3px solid var(--ink);
+    background: linear-gradient(#d8d8d8, #a3a3a3);
+    box-shadow: inset 2px 2px 0 #fff, inset -2px -2px 0 #5c5c5c;
+  }
+
+  input[type="range"]::-moz-range-thumb {
+    width: 14px;
+    height: 22px;
+    border: 3px solid var(--ink);
+    border-radius: 0;
+    background: linear-gradient(#d8d8d8, #a3a3a3);
+    box-shadow: inset 2px 2px 0 #fff, inset -2px -2px 0 #5c5c5c;
+  }
+
+  .row { display: flex; flex-wrap: wrap; gap: 10px; }
+  .row.grow > * { flex: 1 1 0; }
+
+  /* toggle */
+  .switch {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
+    border: 3px solid #2c2c2c;
+    background: rgba(0,0,0,.16);
+    color: #f6f0d8;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .switch input { display: none; }
+
+  .switch .lever {
+    position: relative;
+    width: 46px;
+    height: 22px;
+    flex: 0 0 auto;
+    border: 3px solid var(--ink);
+    background: #3a3a3a;
+    box-shadow: inset 0 3px 0 rgba(0,0,0,.6);
+  }
+
+  .switch .lever::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 17px;
+    height: 100%;
+    background: linear-gradient(#e2e2e2, #a6a6a6);
+    box-shadow: inset 2px 2px 0 #fff, inset -2px -2px 0 #666;
+    transition: left .16s steps(3);
+  }
+
+  .switch:has(input[disabled]) { opacity: .45; pointer-events: none; }
+  .switch input:checked + .lever { background: #2f7a20; }
+  .switch input:checked + .lever::after { left: 23px; }
+
+  /* file pill */
+  .file-pill {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 3px dashed rgba(255,255,255,.28);
+    background: rgba(0,0,0,.14);
+    color: #efe7c8;
+    font-size: 11.5px;
+    line-height: 1.6;
+  }
+
+  .file-pill button { flex: 0 0 auto; }
+
+  /* footer */
+  footer {
+    max-width: 620px;
+    margin: 26px auto 0;
+    padding: 12px 18px;
+    border: 3px solid rgba(23, 23, 18, .5);
+    background: rgba(20, 20, 16, .95);
+    text-align: center;
+    color: #f0e9cd;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.9;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, .45);
+  }
+
+  footer a { color: #ffd863; }
+
+  .kbd {
+    display: inline-block;
+    padding: 1px 6px;
+    border: 2px solid #2a2a2a;
+    background: #cfcfcf;
+    color: #1c1c17;
+    font-family: ui-monospace, monospace;
+    font-size: 10px;
+    font-weight: 800;
+  }
+
+  /* ============================================================
+     Responsive
+     ============================================================ */
+  @media (max-width: 900px) {
+    .stage-grid { grid-template-columns: 1fr; }
+    .controls { order: 2; }
+    .frame { order: 1; }
+  }
+
+  @media (max-width: 620px) {
+    .app { width: calc(100% - 18px); padding-top: 22px; }
+    .panel { padding: 14px; }
+    .hotbar { gap: 6px; padding: 6px; width: 100%; }
+    .slot { flex: 1 1 0; width: auto; min-width: 0; padding: 6px 4px 8px; font-size: 10px; }
+    .slot .icon { height: 22px; }
+    .slot .icon svg { width: 22px; height: 22px; }
+    .xp { display: none; }
+    h1 { letter-spacing: .02em; }
+    .drop { padding: 24px 14px 22px; }
+    .drop-art svg { width: 60px; height: 60px; }
+    .drop h2 { font-size: 19px; }
+    .row.grow { flex-direction: column; }
+    .mc-btn { min-height: 46px; }
+  }
+</style>
 </head>
 <body>
   <main class="app">
-    <header>
+    <header class="hero">
+      <div class="hero-tag"><i></i> MINECRAFT STYLE AVATAR</div>
       <h1>乐魂头像制作器</h1>
-      <p class="subtitle">上传头像 → 裁剪为 1:1 → 自动合成乐魂 → 实时调整 → 保存头像</p>
+      <p>导入一张图 · 裁成 1:1 · 叠上乐魂 · 导出头像</p>
     </header>
 
-    <section id="stepUpload" class="step active panel">
-      <div id="avatarDropZone" class="upload-card" role="button" tabindex="0" aria-label="导入头像，支持点击或拖拽上传">
-        <div class="upload-icon">⬆</div>
-        <h2>导入头像</h2>
-        <p class="tip">点击选择图片，或直接把头像拖到这里。上传后会自动进入裁剪页面，你可以拖动与缩放图片，裁剪成 1:1。</p>
-        <label class="file-label" for="avatarInput">选择头像图片</label>
-        <input class="file-input" id="avatarInput" type="file" accept="image/*" />
-        <div id="avatarStatus" class="status"></div>
-      </div>
+    <nav class="hotbar" id="hotbar" aria-label="制作步骤">
+      <button class="slot active" type="button" data-step="1" aria-current="step">
+        <span class="num">1</span>
+        <span class="icon">
+          <svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+            <rect x="2" y="3" width="12" height="10" fill="#c08a4a"/>
+            <rect x="2" y="3" width="12" height="2" fill="#e0aa68"/>
+            <rect x="2" y="11" width="12" height="2" fill="#8b5a28"/>
+            <rect x="7" y="6" width="2" height="4" fill="#6b3f16"/>
+            <rect x="6" y="7" width="4" height="1" fill="#6b3f16"/>
+          </svg>
+        </span>
+        上传
+      </button>
+      <button class="slot" type="button" data-step="2">
+        <span class="num">2</span>
+        <span class="icon">
+          <svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+            <rect x="2" y="2" width="5" height="5" fill="#cfcfcf"/>
+            <rect x="9" y="9" width="5" height="5" fill="#cfcfcf"/>
+            <rect x="7" y="7" width="2" height="2" fill="#9a9a9a"/>
+            <rect x="3" y="9" width="4" height="4" fill="#e6c14b"/>
+            <rect x="9" y="3" width="4" height="4" fill="#e6c14b"/>
+          </svg>
+        </span>
+        裁剪
+      </button>
+      <button class="slot" type="button" data-step="3">
+        <span class="num">3</span>
+        <span class="icon">
+          <svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+            <rect x="3" y="2" width="10" height="9" fill="#f2f2f2"/>
+            <rect x="5" y="5" width="2" height="1" fill="#3a3a3a"/>
+            <rect x="9" y="5" width="2" height="1" fill="#3a3a3a"/>
+            <rect x="6" y="7" width="4" height="1" fill="#bdbdbd"/>
+            <rect x="4" y="11" width="2" height="3" fill="#d8d8d8"/>
+            <rect x="7" y="11" width="2" height="3" fill="#d8d8d8"/>
+            <rect x="10" y="11" width="2" height="3" fill="#d8d8d8"/>
+          </svg>
+        </span>
+        合成
+      </button>
+      <div class="xp" aria-hidden="true"><i id="xpFill"></i></div>
+    </nav>
 
-      <div class="hidden-note">
-        点击按钮或拖动将头像导入到上方，本网站为静态网站，本地运行，不会收集个人数据
+    <!-- ============================ 1. 上传 ============================ -->
+    <section id="screenUpload" class="screen active panel panel-narrow" aria-label="导入头像">
+      <div class="drop" id="avatarDropZone" role="button" tabindex="0" aria-label="点击或拖拽导入头像图片">
+        <div class="drop-art">
+          <svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+            <rect x="1" y="1" width="14" height="1" fill="#3a2410"/>
+            <rect x="1" y="14" width="14" height="1" fill="#3a2410"/>
+            <rect x="1" y="1" width="1" height="14" fill="#3a2410"/>
+            <rect x="14" y="1" width="1" height="14" fill="#3a2410"/>
+            <rect x="2" y="2" width="12" height="12" fill="#c08a4a"/>
+            <rect x="2" y="2" width="12" height="3" fill="#e0aa68"/>
+            <rect x="4" y="6" width="8" height="6" fill="#8b5a28"/>
+            <rect x="7" y="7" width="2" height="4" fill="#ffd863"/>
+            <rect x="6" y="8" width="4" height="1" fill="#ffd863"/>
+          </svg>
+        </div>
+        <h2>把头像丢进来</h2>
+        <p>点击选择图片、拖拽文件到这里，或者按 <span class="kbd">Ctrl</span> + <span class="kbd">V</span> 直接粘贴剪贴板里的图</p>
+        <label class="mc-btn primary" for="avatarInput">选择图片</label>
+        <input id="avatarInput" type="file" accept="image/*" hidden />
+        <div class="status" id="avatarStatus"></div>
       </div>
+      <div class="chips">
+        <span class="chip"><i></i>本地处理 · 不上传</span>
+        <span class="chip"><i></i>导出 1024×1024</span>
+        <span class="chip"><i></i>可换乐魂素材</span>
+      </div>
+      <div class="status" id="uploadHint">图片只在你的浏览器里处理，不会上传到任何服务器</div>
     </section>
 
-    <section id="stepCrop" class="step panel">
-      <h2 class="editor-title">裁剪头像为 1:1</h2>
-      <div class="crop-layout">
-        <div class="stage-wrap">
-          <canvas id="cropCanvas" width="720" height="720"></canvas>
+    <!-- ============================ 2. 裁剪 ============================ -->
+    <section id="screenCrop" class="screen panel" aria-label="裁剪头像">
+      <div class="screen-head">
+        <h2>裁剪成 1:1</h2>
+        <span class="hint">拖动画面移动 · 滚轮或双指缩放 · 滑杆微调</span>
+      </div>
+
+      <div class="stage-grid">
+        <div class="frame">
+          <span class="badge">CROP</span>
+          <canvas id="cropCanvas" width="880" height="880"></canvas>
         </div>
-        <aside class="side-panel">
-          <div class="control">
-            <label>缩放 <span id="zoomValue">100%</span></label>
-            <input id="zoomRange" type="range" min="0.1" max="5" step="0.01" value="1" />
-            <small>拖动左侧图片调整位置，面板可以控制缩放，如果是电脑可以用滚轮缩放</small>
+
+        <aside class="controls">
+          <div class="field">
+            <div class="top"><span>缩放</span><span class="val" id="zoomValue">100%</span></div>
+            <input id="zoomRange" type="range" min="1" max="6" step="0.01" value="1" />
+            <small>往外拉可以看到更多细节，往内推可以把主体放大</small>
           </div>
-          <div class="row">
-            <button id="cropBackBtn" class="pixel-btn danger" type="button">返回</button>
-            <button id="cropDoneBtn" class="pixel-btn primary" type="button">完成裁剪</button>
+
+          <div class="field">
+            <div class="top"><span>水平位置</span><span class="val" id="offsetXValue">50</span></div>
+            <input id="offsetXRange" type="range" min="0" max="100" step="1" value="50" />
           </div>
+
+          <div class="field">
+            <div class="top"><span>垂直位置</span><span class="val" id="offsetYValue">50</span></div>
+            <input id="offsetYRange" type="range" min="0" max="100" step="1" value="50" />
+          </div>
+
+          <div class="row grow">
+            <button id="cropBackBtn" class="mc-btn" type="button">返回</button>
+            <button id="cropResetBtn" class="mc-btn small" type="button">重置</button>
+          </div>
+          <button id="cropDoneBtn" class="mc-btn primary" type="button">完成裁剪 →</button>
         </aside>
       </div>
     </section>
 
-    <section id="stepCompose" class="step panel">
-      <h2 class="editor-title">调整乐魂位置</h2>
-      <div class="compose-layout">
-        <div class="stage-wrap">
-          <canvas id="resultCanvas" width="1024" height="1024"></canvas>
+    <!-- ============================ 3. 合成 ============================ -->
+    <section id="screenCompose" class="screen panel" aria-label="合成乐魂头像">
+      <div class="screen-head">
+        <h2>摆好乐魂，然后导出</h2>
+        <span class="hint">拖动预览里的乐魂也可以直接移动 · 方向键微调</span>
+      </div>
+
+      <div class="stage-grid">
+        <div class="frame">
+          <span class="badge">PREVIEW</span>
+          <canvas id="resultCanvas" width="880" height="880" tabindex="0" aria-label="合成预览，可拖动乐魂"></canvas>
         </div>
-        <aside class="side-panel">
-          <div class="control">
-            <label>自定义透明贴纸</label>
-            <label class="file-label" for="soulInput">上传 PNG 贴纸</label>
-            <input class="file-input" id="soulInput" type="file" accept="image/png" />
-            <small>仅支持PNG格式，建议使用透明底 上传后会立即替换当前乐魂素材</small>
-            <div id="soulStatus" class="status">默认素材：乐魂.png</div>
+
+        <aside class="controls">
+          <label class="switch">
+            <input type="checkbox" id="circleToggle" />
+            <span class="lever"></span>
+            圆形头像（导出时裁成圆）
+          </label>
+
+          <label class="switch">
+            <input type="checkbox" id="transparentToggle" />
+            <span class="lever"></span>
+            圆外透明（PNG 无背景）
+          </label>
+
+          <div class="field">
+            <div class="top"><span>乐魂大小</span><span class="val" id="sizeLabel">56%</span></div>
+            <input id="sizeRange" type="range" min="10" max="120" step="1" value="56" />
           </div>
 
-          <div class="control">
-            <label>X 位置 <span id="xLabel">0</span></label>
-            <input id="xRange" type="range" min="-1024" max="2048" step="1" value="0" />
-            <small>可自定义调整素材位置</small>
-          </div>
-
-          <div class="control">
-            <label>Y 位置 <span id="yLabel">0</span></label>
-            <input id="yRange" type="range" min="-1024" max="2048" step="1" value="0" />
-          </div>
-
-          <div class="control">
-            <label>乐魂宽度 <span id="sizeLabel">0</span></label>
-            <input id="sizeRange" type="range" min="16" max="1024" step="1" value="240" />
-          </div>
-
-          <div class="control">
-            <label>旋转角度 <span id="rotationLabel">0°</span></label>
+          <div class="field">
+            <div class="top"><span>旋转</span><span class="val" id="rotationLabel">0°</span></div>
             <input id="rotationRange" type="range" min="-180" max="180" step="1" value="0" />
-            <small>可以调整乐魂旋转角度</small>
           </div>
 
-          <div class="row">
-            <button id="resetBtn" class="pixel-btn" type="button">重置位置</button>
-            <button id="saveBtn" class="pixel-btn gold" type="button">保存 PNG</button>
-            <button id="newBtn" class="pixel-btn danger" type="button">重新制作</button>
+          <div class="file-pill">
+            <span>自定义乐魂素材（透明 PNG）</span>
+            <label class="mc-btn small" for="soulInput">更换</label>
+            <input id="soulInput" type="file" accept="image/png" hidden />
           </div>
+          <div class="status" id="soulStatus" style="text-align:left;margin-top:-4px"></div>
 
-<div class="hidden-note">
-  此网站由抖音勿语使用ChatGPT开发 
-  <a href="https://v.douyin.com/BYXcFPQFsR8/" target="_blank" style="color:#409eff;text-decoration:none;">点击此处</a>
-  前往个人主页
-</div>
+          <div class="row grow">
+            <button id="resetBtn" class="mc-btn" type="button">居中</button>
+            <button id="saveBtn" class="mc-btn gold" type="button">保存 PNG</button>
+          </div>
+          <button id="newBtn" class="mc-btn danger" type="button">换一张重做</button>
         </aside>
       </div>
     </section>
+
+    <footer>
+      此网站由抖音勿语使用 ChatGPT 开发
+      <a href="https://v.douyin.com/BYXcFPQFsR8/" target="_blank" rel="noopener">前往个人主页</a>
+      <br />
+      纯静态页面 · 本地处理 · 不上传服务器
+    </footer>
   </main>
 
-  <script>
-    // ==============================
-    // 可调默认参数区
-    // ==============================
+<script>
+/* ============================================================================
+   乐魂头像制作器
+   - 全部处理留在本地：FileReader → canvas → toBlob
+   - 裁剪与合成都用同一套「输出坐标系」，避免缩放时错位
+   ========================================================================== */
+(() => {
+  'use strict';
 
-    // 最终导出头像尺寸。
-    const OUTPUT_SIZE = 1024;
+  const OUTPUT = 1024;          // 导出尺寸
+  const CROP_SIZE = 880;        // 裁剪画布内部分辨率
+  const PREVIEW_SIZE = 880;     // 预览画布内部分辨率
 
-    // 默认乐魂位置与尺寸。
-    const DEFAULT_SOUL_X = 553;
-    const DEFAULT_SOUL_Y = 553;
-    const DEFAULT_SOUL_WIDTH = 621;
+  const DEFAULT_SOUL_SRC = '1.png';
 
-    // 默认乐魂旋转角度，单位是度。正数为顺时针，负数为逆时针。
-    // 这里原代码重复声明了 DEFAULT_SOUL_ROTATION，会导致整段 JS 直接无法运行。
-    const DEFAULT_SOUL_ROTATION = -3;
+  /* ---------------------------------------------------------------- DOM */
+  const $ = (id) => document.getElementById(id);
 
-    // 默认乐魂素材路径，请把 1.png 放在 HTML 同目录。
-    const DEFAULT_SOUL_SRC = "1.png";
+  const btnSteps = Array.from(document.querySelectorAll('.slot'));
+  const xpFill = $('xpFill');
 
-    const stepUpload = document.getElementById("stepUpload");
-    const stepCrop = document.getElementById("stepCrop");
-    const stepCompose = document.getElementById("stepCompose");
+  const screenUpload = $('screenUpload');
+  const screenCrop = $('screenCrop');
+  const screenCompose = $('screenCompose');
 
-    const avatarDropZone = document.getElementById("avatarDropZone");
-    const avatarInput = document.getElementById("avatarInput");
-    const soulInput = document.getElementById("soulInput");
-    const avatarStatus = document.getElementById("avatarStatus");
-    const soulStatus = document.getElementById("soulStatus");
+  const avatarDropZone = $('avatarDropZone');
+  const avatarInput = $('avatarInput');
+  const avatarStatus = $('avatarStatus');
+  const uploadHint = $('uploadHint');
 
-    const cropCanvas = document.getElementById("cropCanvas");
-    const cropCtx = cropCanvas.getContext("2d");
-    const zoomRange = document.getElementById("zoomRange");
-    const zoomValue = document.getElementById("zoomValue");
-    const cropDoneBtn = document.getElementById("cropDoneBtn");
-    const cropBackBtn = document.getElementById("cropBackBtn");
+  const cropCanvas = $('cropCanvas');
+  const cropCtx = cropCanvas.getContext('2d');
+  const zoomRange = $('zoomRange');
+  const zoomValue = $('zoomValue');
+  const offsetXRange = $('offsetXRange');
+  const offsetYRange = $('offsetYRange');
+  const offsetXValue = $('offsetXValue');
+  const offsetYValue = $('offsetYValue');
+  const cropBackBtn = $('cropBackBtn');
+  const cropResetBtn = $('cropResetBtn');
+  const cropDoneBtn = $('cropDoneBtn');
 
-    const resultCanvas = document.getElementById("resultCanvas");
-    const resultCtx = resultCanvas.getContext("2d");
+  const resultCanvas = $('resultCanvas');
+  const resultCtx = resultCanvas.getContext('2d');
+  const sizeRange = $('sizeRange');
+  const rotationRange = $('rotationRange');
+  const sizeLabel = $('sizeLabel');
+  const rotationLabel = $('rotationLabel');
+  const circleToggle = $('circleToggle');
+  const transparentToggle = $('transparentToggle');
+  const soulInput = $('soulInput');
+  const soulStatus = $('soulStatus');
+  const resetBtn = $('resetBtn');
+  const saveBtn = $('saveBtn');
+  const newBtn = $('newBtn');
 
-    const xRange = document.getElementById("xRange");
-    const yRange = document.getElementById("yRange");
-    const sizeRange = document.getElementById("sizeRange");
-    const rotationRange = document.getElementById("rotationRange");
-    const xLabel = document.getElementById("xLabel");
-    const yLabel = document.getElementById("yLabel");
-    const sizeLabel = document.getElementById("sizeLabel");
-    const rotationLabel = document.getElementById("rotationLabel");
-    const resetBtn = document.getElementById("resetBtn");
-    const saveBtn = document.getElementById("saveBtn");
-    const newBtn = document.getElementById("newBtn");
+  /* -------------------------------------------------------------- State */
+  const crop = {
+    image: null,
+    scale: 1,        // 相对「刚好铺满」的倍数
+    minScale: 1,
+    offsetX: 0,      // 画布坐标（CROP_SIZE 空间）
+    offsetY: 0,
+  };
 
-    const cropState = {
-      image: null,
-      scale: 1,
-      minScale: 1,
-      offsetX: 0,
-      offsetY: 0,
-      dragging: false,
-      lastX: 0,
-      lastY: 0,
+  const compose = {
+    soul: null,
+    soulW: OUTPUT * 0.56,   // 输出空间里的宽度
+    cx: OUTPUT / 2,         // 乐魂中心
+    cy: OUTPUT * 0.58,
+    rotation: 0,
+    circle: false,
+    transparent: false,
+  };
+
+  let currentScreen = 1;
+
+  /* ------------------------------------------------------------ Helpers */
+  const setStatus = (node, text, isError = false) => {
+    if (!node) return;
+    node.textContent = text || '';
+    node.classList.toggle('error', Boolean(isError));
+  };
+
+  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+  const setScreen = (step) => {
+    currentScreen = step;
+    [screenUpload, screenCrop, screenCompose].forEach((node) => node.classList.remove('active'));
+    [screenUpload, screenCrop, screenCompose][step - 1].classList.add('active');
+
+    btnSteps.forEach((btn, index) => {
+      const n = index + 1;
+      btn.classList.toggle('active', n === step);
+      btn.classList.toggle('done', n < step);
+      if (n === step) btn.setAttribute('aria-current', 'step');
+      else btn.removeAttribute('aria-current');
+    });
+
+    if (xpFill) xpFill.style.width = `${(step / 3) * 100}%`;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const readImage = (file) => new Promise((resolve, reject) => {
+    if (!file) {
+      reject(new Error('没有拿到文件'));
+      return;
+    }
+    if (file.type && !file.type.startsWith('image/')) {
+      reject(new Error('请选择图片文件（JPG / PNG / WEBP / GIF）'));
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      resolve(img);
     };
-
-    const composeState = {
-      croppedImage: null,
-      soulImage: null,
-      soulX: DEFAULT_SOUL_X,
-      soulY: DEFAULT_SOUL_Y,
-      soulWidth: DEFAULT_SOUL_WIDTH,
-      soulRotation: DEFAULT_SOUL_ROTATION,
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('这张图读不出来，换一张试试'));
     };
+    img.src = url;
+  });
 
-    function showStep(step) {
-      [stepUpload, stepCrop, stepCompose].forEach(el => el.classList.remove("active"));
-      step.classList.add("active");
-      window.scrollTo({ top: 0, behavior: "smooth" });
+  const loadDefaultSoul = () => new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('默认乐魂素材没找到，请手动上传一张透明 PNG'));
+    img.src = DEFAULT_SOUL_SRC;
+  });
+
+  /* --------------------------------------------------------------- Crop */
+  const cropScaleForFit = (img) => Math.max(CROP_SIZE / img.width, CROP_SIZE / img.height);
+
+  const clampCropOffset = () => {
+    if (!crop.image) return;
+    const w = crop.image.width * effectiveScale();
+    const h = crop.image.height * effectiveScale();
+
+    crop.offsetX = w <= CROP_SIZE
+      ? (CROP_SIZE - w) / 2
+      : clamp(crop.offsetX, CROP_SIZE - w, 0);
+
+    crop.offsetY = h <= CROP_SIZE
+      ? (CROP_SIZE - h) / 2
+      : clamp(crop.offsetY, CROP_SIZE - h, 0);
+  };
+
+  const drawCrop = () => {
+    const ctx = cropCtx;
+    ctx.clearRect(0, 0, CROP_SIZE, CROP_SIZE);
+    ctx.fillStyle = '#1d1d1d';
+    ctx.fillRect(0, 0, CROP_SIZE, CROP_SIZE);
+
+    if (!crop.image) return;
+
+    clampCropOffset();
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(
+      crop.image,
+      crop.offsetX,
+      crop.offsetY,
+      crop.image.width * effectiveScale(),
+      crop.image.height * effectiveScale(),
+    );
+
+    // 1:1 网格提示
+    ctx.save();
+    ctx.strokeStyle = 'rgba(0, 0, 0, .28)';
+    ctx.lineWidth = 2;
+    for (let i = 1; i < 3; i += 1) {
+      const p = (CROP_SIZE / 3) * i;
+      ctx.beginPath();
+      ctx.moveTo(p, 0);
+      ctx.lineTo(p, CROP_SIZE);
+      ctx.moveTo(0, p);
+      ctx.lineTo(CROP_SIZE, p);
+      ctx.stroke();
     }
 
-    function setStatus(el, text, isError = false) {
-      if (!el) return;
-      el.textContent = text;
-      el.classList.toggle("error", isError);
-    }
+    ctx.strokeStyle = 'rgba(255, 255, 255, .9)';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(3, 3, CROP_SIZE - 6, CROP_SIZE - 6);
+    ctx.restore();
+  };
 
-    function loadImageFromFile(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
+  const syncZoomUI = () => {
+    if (!crop.image) return;
+    const percent = Math.round(crop.scale * 100);
+    zoomValue.textContent = `${percent}%`;
+    zoomRange.value = String(clamp(crop.scale, 1, 6));
 
-        reader.onload = () => {
-          const img = new Image();
+    // X / Y 滑杆表示「还能往哪边挪」的相对位置，视觉上更好懂
+    const overflowX = Math.max(0, crop.image.width * effectiveScale() - CROP_SIZE);
+    const overflowY = Math.max(0, crop.image.height * effectiveScale() - CROP_SIZE);
+    offsetXRange.disabled = overflowX < 1;
+    offsetYRange.disabled = overflowY < 1;
+    offsetXRange.value = String(overflowX < 1 ? 50 : Math.round(100 + (crop.offsetX / overflowX) * 100));
+    offsetYRange.value = String(overflowY < 1 ? 50 : Math.round(100 + (crop.offsetY / overflowY) * 100));
+    offsetXValue.textContent = `${offsetXRange.value}%`;
+    offsetYValue.textContent = `${offsetYRange.value}%`;
+  };
 
-          img.onload = () => resolve(img);
-          img.onerror = () => reject(new Error("图片读取失败"));
+  function effectiveScale() { return crop.minScale * crop.scale; }
 
-          img.src = reader.result;
-        };
+  const fitCropToImage = (img) => {
+    crop.image = img;
+    crop.minScale = cropScaleForFit(img);
+    crop.scale = 1;
+    crop.offsetX = (CROP_SIZE - img.width * crop.minScale) / 2;
+    crop.offsetY = (CROP_SIZE - img.height * crop.minScale) / 2;
+    drawCrop();
+    syncZoomUI();
+  };
 
-        reader.onerror = () => reject(new Error("文件读取失败"));
-        reader.readAsDataURL(file);
-      });
-    }
+  /* ------------------------------------------------------- Crop pointer */
+  const pointers = new Map();
+  let pinchStart = null;
 
-    function loadDefaultSoul() {
-      return new Promise((resolve, reject) => {
-        const img = new Image();
+  const pointerPos = (event) => {
+    const rect = cropCanvas.getBoundingClientRect();
+    return {
+      x: (event.clientX - rect.left) * (CROP_SIZE / rect.width),
+      y: (event.clientY - rect.top) * (CROP_SIZE / rect.height),
+    };
+  };
 
-        img.onload = () => resolve(img);
-        img.onerror = () => reject(new Error("未能读取到默认素材，可在编辑页手动上传 PNG 贴纸"));
+  const onPointerDown = (event) => {
+    if (!crop.image) return;
+    cropCanvas.setPointerCapture?.(event.pointerId);
+    pointers.set(event.pointerId, pointerPos(event));
+    cropCanvas.classList.add('grabbing');
 
-        img.src = DEFAULT_SOUL_SRC + "?t=" + Date.now();
-      });
-    }
-
-    async function ensureSoulLoaded() {
-      if (composeState.soulImage) return true;
-
-      try {
-        composeState.soulImage = await loadDefaultSoul();
-        setStatus(soulStatus, "已读取到默认素材，可正常使用，如果无法使用可以自定义导入");
-        return true;
-      } catch (err) {
-        setStatus(soulStatus, err.message, true);
-        return false;
-      }
-    }
-
-    function fitImageForCrop(img) {
-      const canvasSize = cropCanvas.width;
-
-      cropState.minScale = Math.max(canvasSize / img.width, canvasSize / img.height);
-      cropState.scale = cropState.minScale;
-      cropState.offsetX = (canvasSize - img.width * cropState.scale) / 2;
-      cropState.offsetY = (canvasSize - img.height * cropState.scale) / 2;
-
-      zoomRange.min = cropState.minScale.toFixed(3);
-      zoomRange.max = Math.max(cropState.minScale * 6, 5).toFixed(3);
-      zoomRange.value = cropState.scale;
-
-      updateZoomLabel();
-      drawCropCanvas();
-    }
-
-    function updateZoomLabel() {
-      const base = cropState.minScale || 1;
-      zoomValue.textContent = Math.round((cropState.scale / base) * 100) + "%";
-    }
-
-    function clampCropOffset() {
-      const img = cropState.image;
-      if (!img) return;
-
-      const size = cropCanvas.width;
-      const w = img.width * cropState.scale;
-      const h = img.height * cropState.scale;
-
-      if (w <= size) {
-        cropState.offsetX = (size - w) / 2;
-      } else {
-        cropState.offsetX = Math.min(0, Math.max(size - w, cropState.offsetX));
-      }
-
-      if (h <= size) {
-        cropState.offsetY = (size - h) / 2;
-      } else {
-        cropState.offsetY = Math.min(0, Math.max(size - h, cropState.offsetY));
-      }
-    }
-
-    function drawCropCanvas() {
-      const size = cropCanvas.width;
-
-      cropCtx.clearRect(0, 0, size, size);
-      cropCtx.fillStyle = "#202020";
-      cropCtx.fillRect(0, 0, size, size);
-
-      if (!cropState.image) return;
-
-      clampCropOffset();
-
-      cropCtx.drawImage(
-        cropState.image,
-        cropState.offsetX,
-        cropState.offsetY,
-        cropState.image.width * cropState.scale,
-        cropState.image.height * cropState.scale
-      );
-
-      cropCtx.save();
-
-      cropCtx.strokeStyle = "rgba(255, 255, 255, 0.92)";
-      cropCtx.lineWidth = 5;
-      cropCtx.strokeRect(2.5, 2.5, size - 5, size - 5);
-
-      cropCtx.strokeStyle = "rgba(0, 0, 0, 0.45)";
-      cropCtx.lineWidth = 2;
-
-      for (let i = 1; i < 3; i++) {
-        const p = (size / 3) * i;
-
-        cropCtx.beginPath();
-        cropCtx.moveTo(p, 0);
-        cropCtx.lineTo(p, size);
-        cropCtx.moveTo(0, p);
-        cropCtx.lineTo(size, p);
-        cropCtx.stroke();
-      }
-
-      cropCtx.restore();
-    }
-
-    function getCanvasPointer(event, canvas) {
-      const rect = canvas.getBoundingClientRect();
-      const source = event.touches ? event.touches[0] : event;
-
-      return {
-        x: (source.clientX - rect.left) * (canvas.width / rect.width),
-        y: (source.clientY - rect.top) * (canvas.height / rect.height),
+    if (pointers.size === 2) {
+      const [a, b] = Array.from(pointers.values());
+      pinchStart = {
+        distance: Math.hypot(a.x - b.x, a.y - b.y),
+        scale: crop.scale,
+        mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
+        offsetX: crop.offsetX,
+        offsetY: crop.offsetY,
       };
     }
+  };
 
-    function createCroppedImage() {
-      const out = document.createElement("canvas");
-      out.width = OUTPUT_SIZE;
-      out.height = OUTPUT_SIZE;
+  const onPointerMove = (event) => {
+    if (!crop.image || !pointers.has(event.pointerId)) return;
+    const prev = pointers.get(event.pointerId);
+    const now = pointerPos(event);
 
-      const ctx = out.getContext("2d");
-      const ratio = OUTPUT_SIZE / cropCanvas.width;
+    if (pointers.size >= 2 && pinchStart) {
+      pointers.set(event.pointerId, now);
+      const [a, b] = Array.from(pointers.values());
+      const distance = Math.hypot(a.x - b.x, a.y - b.y);
+      const ratio = distance / (pinchStart.distance || 1);
+      const nextScale = clamp(pinchStart.scale * ratio, 1, 6);
+      const k = (nextScale * crop.minScale) / (pinchStart.scale * crop.minScale || 1);
 
-      ctx.clearRect(0, 0, OUTPUT_SIZE, OUTPUT_SIZE);
+      crop.offsetX = pinchStart.mid.x - (pinchStart.mid.x - pinchStart.offsetX) * k;
+      crop.offsetY = pinchStart.mid.y - (pinchStart.mid.y - pinchStart.offsetY) * k;
+      crop.scale = nextScale;
+
+      drawCrop();
+      syncZoomUI();
+      return;
+    }
+
+    crop.offsetX += now.x - prev.x;
+    crop.offsetY += now.y - prev.y;
+    pointers.set(event.pointerId, now);
+
+    drawCrop();
+    syncZoomUI();
+  };
+
+  const endPointer = (event) => {
+    pointers.delete(event.pointerId);
+    if (pointers.size < 2) pinchStart = null;
+    if (pointers.size === 0) cropCanvas.classList.remove('grabbing');
+  };
+
+  cropCanvas.addEventListener('pointerdown', onPointerDown);
+  cropCanvas.addEventListener('pointermove', onPointerMove);
+  cropCanvas.addEventListener('pointerup', endPointer);
+  cropCanvas.addEventListener('pointercancel', endPointer);
+
+  cropCanvas.addEventListener('wheel', (event) => {
+    if (!crop.image) return;
+    event.preventDefault();
+
+    const p = pointerPos(event);
+    const next = clamp(crop.scale * (event.deltaY < 0 ? 1.08 : 0.925), 1, 6);
+    const k = (next * crop.minScale) / (crop.scale * crop.minScale || 1);
+
+    crop.offsetX = p.x - (p.x - crop.offsetX) * k;
+    crop.offsetY = p.y - (p.y - crop.offsetY) * k;
+    crop.scale = next;
+
+    drawCrop();
+    syncZoomUI();
+  }, { passive: false });
+
+  zoomRange.addEventListener('input', () => {
+    if (!crop.image) return;
+    const next = clamp(Number(zoomRange.value), 1, 6);
+    const p = { x: CROP_SIZE / 2, y: CROP_SIZE / 2 };
+    const k = (next * crop.minScale) / (crop.scale * crop.minScale || 1);
+
+    crop.offsetX = p.x - (p.x - crop.offsetX) * k;
+    crop.offsetY = p.y - (p.y - crop.offsetY) * k;
+    crop.scale = next;
+
+    drawCrop();
+    syncZoomUI();
+  });
+
+  offsetXRange.addEventListener('input', () => {
+    if (!crop.image) return;
+    const overflowX = Math.max(0, crop.image.width * effectiveScale() - CROP_SIZE);
+    crop.offsetX = -overflowX * (1 - Number(offsetXRange.value) / 100);
+    offsetXValue.textContent = `${offsetXRange.value}%`;
+    drawCrop();
+  });
+
+  offsetYRange.addEventListener('input', () => {
+    if (!crop.image) return;
+    const overflowY = Math.max(0, crop.image.height * effectiveScale() - CROP_SIZE);
+    crop.offsetY = -overflowY * (1 - Number(offsetYRange.value) / 100);
+    offsetYValue.textContent = `${offsetYRange.value}%`;
+    drawCrop();
+  });
+
+  /* ---------------------------------------------------------- Composite */
+  const drawSoulLayer = (ctx, size) => {
+    if (!compose.soul) return;
+    const k = size / OUTPUT;
+    const w = compose.soulW * k;
+    const h = w * (compose.soul.height / compose.soul.width);
+
+    ctx.save();
+    ctx.translate(compose.cx * k, compose.cy * k);
+    ctx.rotate((compose.rotation * Math.PI) / 180);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(compose.soul, -w / 2, -h / 2, w, h);
+    ctx.restore();
+  };
+
+  const drawChecker = (ctx, size) => {
+    const step = Math.max(8, Math.round(size / 16));
+    for (let y = 0; y < size; y += step) {
+      for (let x = 0; x < size; x += step) {
+        ctx.fillStyle = ((x / step + y / step) % 2 === 0) ? '#3a3a3a' : '#2c2c2c';
+        ctx.fillRect(x, y, step, step);
+      }
+    }
+  };
+
+  const renderComposite = (ctx, size, { preview = false } = {}) => {
+    ctx.clearRect(0, 0, size, size);
+
+    if (compose.circle && preview) drawChecker(ctx, size);
+
+    ctx.save();
+    if (compose.circle) {
+      ctx.beginPath();
+      ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
+      ctx.clip();
+    }
+
+    if (!(compose.circle && compose.transparent)) {
+      ctx.fillStyle = '#1d1d1d';
+      ctx.fillRect(0, 0, size, size);
+    }
+
+    if (crop.image) {
+      const outRatio = size / CROP_SIZE;
+      const scale = effectiveScale();
       ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = "high";
-
+      ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(
-        cropState.image,
-        cropState.offsetX * ratio,
-        cropState.offsetY * ratio,
-        cropState.image.width * cropState.scale * ratio,
-        cropState.image.height * cropState.scale * ratio
+        crop.image,
+        crop.offsetX * outRatio,
+        crop.offsetY * outRatio,
+        crop.image.width * scale * outRatio,
+        crop.image.height * scale * outRatio,
       );
-
-      const img = new Image();
-      img.src = out.toDataURL("image/png");
-      return img;
     }
 
-    function resetComposeControls() {
-      composeState.soulX = DEFAULT_SOUL_X;
-      composeState.soulY = DEFAULT_SOUL_Y;
-      composeState.soulWidth = DEFAULT_SOUL_WIDTH;
-      composeState.soulRotation = DEFAULT_SOUL_ROTATION;
+    drawSoulLayer(ctx, size);
+    ctx.restore();
 
-      xRange.min = -OUTPUT_SIZE;
-      xRange.max = OUTPUT_SIZE * 2;
-
-      yRange.min = -OUTPUT_SIZE;
-      yRange.max = OUTPUT_SIZE * 2;
-
-      sizeRange.min = 16;
-      sizeRange.max = OUTPUT_SIZE;
-
-      rotationRange.min = -180;
-      rotationRange.max = 180;
-
-      xRange.value = composeState.soulX;
-      yRange.value = composeState.soulY;
-      sizeRange.value = composeState.soulWidth;
-      rotationRange.value = composeState.soulRotation;
-
-      drawResult();
+    if (compose.circle) {
+      // 圆形描边，让预览更清楚
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 255, 255, .55)';
+      ctx.lineWidth = Math.max(2, size * 0.008);
+      ctx.beginPath();
+      ctx.arc(size / 2, size / 2, size / 2 - ctx.lineWidth / 2, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
     }
+  };
 
-    function drawResult() {
-      resultCtx.clearRect(0, 0, OUTPUT_SIZE, OUTPUT_SIZE);
-      resultCtx.imageSmoothingEnabled = true;
-      resultCtx.imageSmoothingQuality = "high";
+  const drawResult = () => {
+    renderComposite(resultCtx, resultCanvas.width, { preview: true });
+    sizeLabel.textContent = `${Math.round((compose.soulW / OUTPUT) * 100)}%`;
+    rotationLabel.textContent = `${compose.rotation}°`;
+    sizeRange.value = String(Math.round((compose.soulW / OUTPUT) * 100));
+  };
 
-      if (composeState.croppedImage) {
-        resultCtx.drawImage(composeState.croppedImage, 0, 0, OUTPUT_SIZE, OUTPUT_SIZE);
-      }
+  const resetSoul = () => {
+    compose.soulW = OUTPUT * 0.56;
+    compose.cx = OUTPUT / 2;
+    compose.cy = OUTPUT * 0.58;
+    compose.rotation = -3;
+    rotationRange.value = '-3';
+    drawResult();
+  };
 
-      if (composeState.soulImage) {
-        const ratio = composeState.soulImage.height / composeState.soulImage.width;
-        const soulHeight = composeState.soulWidth * ratio;
+  /* --------------------------------------------------- Compose pointer */
+  const composePos = (event) => {
+    const rect = resultCanvas.getBoundingClientRect();
+    return {
+      x: ((event.clientX - rect.left) / rect.width) * OUTPUT,
+      y: ((event.clientY - rect.top) / rect.height) * OUTPUT,
+    };
+  };
 
-        const centerX = composeState.soulX + composeState.soulWidth / 2;
-        const centerY = composeState.soulY + soulHeight / 2;
+  let soulDrag = null;
 
-        const radians = composeState.soulRotation * Math.PI / 180;
+  resultCanvas.addEventListener('pointerdown', (event) => {
+    if (!compose.soul) return;
+    resultCanvas.setPointerCapture?.(event.pointerId);
+    const p = composePos(event);
+    soulDrag = { dx: p.x - compose.cx, dy: p.y - compose.cy };
+    resultCanvas.focus({ preventScroll: true });
+  });
 
-        resultCtx.save();
-        resultCtx.translate(centerX, centerY);
-        resultCtx.rotate(radians);
+  resultCanvas.addEventListener('pointermove', (event) => {
+    if (!soulDrag) return;
+    const p = composePos(event);
+    compose.cx = clamp(p.x - soulDrag.dx, -OUTPUT * 0.5, OUTPUT * 1.5);
+    compose.cy = clamp(p.y - soulDrag.dy, -OUTPUT * 0.5, OUTPUT * 1.5);
+    drawResult();
+  });
 
-        resultCtx.drawImage(
-          composeState.soulImage,
-          -composeState.soulWidth / 2,
-          -soulHeight / 2,
-          composeState.soulWidth,
-          soulHeight
-        );
+  const stopSoulDrag = () => { soulDrag = null; };
+  resultCanvas.addEventListener('pointerup', stopSoulDrag);
+  resultCanvas.addEventListener('pointercancel', stopSoulDrag);
 
-        resultCtx.restore();
-      }
+  resultCanvas.addEventListener('keydown', (event) => {
+    const step = event.shiftKey ? 16 : 3;
+    const map = {
+      ArrowLeft: [-step, 0],
+      ArrowRight: [step, 0],
+      ArrowUp: [0, -step],
+      ArrowDown: [0, step],
+    };
+    if (!map[event.key]) return;
+    event.preventDefault();
+    compose.cx += map[event.key][0];
+    compose.cy += map[event.key][1];
+    drawResult();
+  });
 
-      xLabel.textContent = composeState.soulX;
-      yLabel.textContent = composeState.soulY;
-      sizeLabel.textContent = composeState.soulWidth;
-      rotationLabel.textContent = composeState.soulRotation + "°";
-    }
-
-    async function handleAvatarFile(file) {
-      if (!file) return;
-
-      if (!file.type.startsWith("image/")) {
-        setStatus(avatarStatus, "请导入图片文件", true);
-        return;
-      }
-
+  /* ------------------------------------------------------------ Upload */
+  const startFromImage = async (img) => {
+    fitCropToImage(img);
+    setStatus(avatarStatus, '');
+    if (!compose.soul) {
       try {
-        setStatus(avatarStatus, "正在读取头像...");
-
-        cropState.image = await loadImageFromFile(file);
-        fitImageForCrop(cropState.image);
-
-        // 默认素材可以提前尝试加载，但失败不阻止裁剪流程。
-        await ensureSoulLoaded();
-
-        setStatus(avatarStatus, "头像已载入，请裁剪");
-        showStep(stepCrop);
-      } catch (err) {
-        setStatus(avatarStatus, err.message || "头像读取失败", true);
+        compose.soul = await loadDefaultSoul();
+        setStatus(soulStatus, '已载入默认乐魂素材');
+      } catch (error) {
+        setStatus(soulStatus, error.message, true);
       }
     }
+    setScreen(2);
+  };
 
-    avatarInput.addEventListener("change", async (event) => {
-      await handleAvatarFile(event.target.files[0]);
-    });
+  const handleAvatarFile = async (file) => {
+    try {
+      setStatus(avatarStatus, '正在读取图片…');
+      const img = await readImage(file);
+      await startFromImage(img);
+    } catch (error) {
+      setStatus(avatarStatus, error.message, true);
+    }
+  };
 
-    avatarDropZone.addEventListener("click", (event) => {
-      if (event.target === avatarInput || event.target.closest("label")) return;
+  avatarInput.addEventListener('change', (event) => {
+    const file = event.target.files && event.target.files[0];
+    if (file) handleAvatarFile(file);
+    event.target.value = '';
+  });
+
+  avatarDropZone.addEventListener('click', (event) => {
+    if (event.target.closest('label')) return;
+    avatarInput.click();
+  });
+
+  avatarDropZone.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
       avatarInput.click();
-    });
+    }
+  });
 
-    avatarDropZone.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" || event.key === " ") {
-        event.preventDefault();
-        avatarInput.click();
+  ['dragenter', 'dragover'].forEach((type) => {
+    avatarDropZone.addEventListener(type, (event) => {
+      event.preventDefault();
+      avatarDropZone.classList.add('dragging');
+      setStatus(avatarStatus, '松手就能导入');
+    });
+  });
+
+  ['dragleave', 'drop'].forEach((type) => {
+    avatarDropZone.addEventListener(type, (event) => {
+      event.preventDefault();
+      avatarDropZone.classList.remove('dragging');
+    });
+  });
+
+  avatarDropZone.addEventListener('drop', (event) => {
+    const file = event.dataTransfer?.files?.[0];
+    if (file) handleAvatarFile(file);
+  });
+
+  // 整页也能接拖拽
+  window.addEventListener('dragover', (event) => event.preventDefault());
+  window.addEventListener('drop', (event) => {
+    const file = event.dataTransfer?.files?.[0];
+    if (file && event.target !== avatarDropZone && !event.target.closest('#avatarDropZone')) {
+      event.preventDefault();
+      handleAvatarFile(file);
+    }
+  });
+
+  // 粘贴
+  window.addEventListener('paste', (event) => {
+    const items = event.clipboardData?.items;
+    if (!items) return;
+    for (const item of items) {
+      if (item.type && item.type.startsWith('image/')) {
+        const file = item.getAsFile();
+        if (file) {
+          handleAvatarFile(file);
+          break;
+        }
       }
-    });
+    }
+  });
 
-    ["dragenter", "dragover"].forEach(type => {
-      avatarDropZone.addEventListener(type, (event) => {
-        event.preventDefault();
-        avatarDropZone.classList.add("drag-over");
-        setStatus(avatarStatus, "松开鼠标即可导入头像");
-      });
-    });
+  /* ---------------------------------------------------------- Soul load */
+  soulInput.addEventListener('change', async (event) => {
+    const file = event.target.files && event.target.files[0];
+    event.target.value = '';
+    if (!file) return;
 
-    ["dragleave", "drop"].forEach(type => {
-      avatarDropZone.addEventListener(type, (event) => {
-        event.preventDefault();
-        avatarDropZone.classList.remove("drag-over");
-      });
-    });
+    const isPng = file.type === 'image/png' || /\.png$/i.test(file.name);
+    if (!isPng) {
+      setStatus(soulStatus, '乐魂素材要用透明 PNG', true);
+      return;
+    }
 
-    avatarDropZone.addEventListener("drop", async (event) => {
-      const file = event.dataTransfer.files[0];
-      await handleAvatarFile(file);
-    });
+    try {
+      compose.soul = await readImage(file);
+      setStatus(soulStatus, `已换成 ${file.name}`);
+      drawResult();
+    } catch (error) {
+      setStatus(soulStatus, error.message, true);
+    }
+  });
 
-    soulInput.addEventListener("change", async (event) => {
-      const file = event.target.files[0];
-      if (!file) return;
+  /* --------------------------------------------------------- Step flow */
+  cropBackBtn.addEventListener('click', () => setScreen(1));
 
-      if (file.type !== "image/png" && !file.name.toLowerCase().endsWith(".png")) {
-        setStatus(soulStatus, "乐魂素材必须是 PNG 格式，建议透明底", true);
-        soulInput.value = "";
+  cropResetBtn.addEventListener('click', () => {
+    if (!crop.image) return;
+    fitCropToImage(crop.image);
+  });
+
+  cropDoneBtn.addEventListener('click', () => {
+    if (!crop.image) {
+      setStatus(avatarStatus, '先选一张图片', true);
+      setScreen(1);
+      return;
+    }
+    resetSoul();
+    setScreen(3);
+  });
+
+  sizeRange.addEventListener('input', () => {
+    compose.soulW = (Number(sizeRange.value) / 100) * OUTPUT;
+    drawResult();
+  });
+
+  rotationRange.addEventListener('input', () => {
+    compose.rotation = Number(rotationRange.value);
+    drawResult();
+  });
+
+  circleToggle.addEventListener('change', () => {
+    compose.circle = circleToggle.checked;
+    transparentToggle.disabled = !compose.circle;
+    drawResult();
+  });
+
+  transparentToggle.addEventListener('change', () => {
+    compose.transparent = transparentToggle.checked;
+    drawResult();
+  });
+
+  resetBtn.addEventListener('click', resetSoul);
+
+  newBtn.addEventListener('click', () => {
+    crop.image = null;
+    compose.rotation = 0;
+    setStatus(avatarStatus, '');
+    setScreen(1);
+  });
+
+  btnSteps.forEach((btn, index) => {
+    btn.addEventListener('click', () => {
+      const target = index + 1;
+      if (target === 1) { setScreen(1); return; }
+      if (target === 2 && !crop.image) {
+        setStatus(avatarStatus, '先选一张图片', true);
         return;
       }
-
-      try {
-        composeState.soulImage = await loadImageFromFile(file);
-        setStatus(soulStatus, "自定义 PNG 贴纸已载入");
-
-        if (stepCompose.classList.contains("active")) {
-          drawResult();
-        }
-      } catch (err) {
-        setStatus(soulStatus, err.message || "贴纸读取失败", true);
+      if (target === 2) { setScreen(2); return; }
+      if (!crop.image) {
+        setStatus(avatarStatus, '先选一张图片', true);
+        return;
       }
+      setScreen(3);
     });
+  });
 
-    zoomRange.addEventListener("input", () => {
-      const oldScale = cropState.scale;
-      const newScale = Number(zoomRange.value);
+  /* ------------------------------------------------------------- Export */
+  saveBtn.addEventListener('click', () => {
+    const out = document.createElement('canvas');
+    out.width = OUTPUT;
+    out.height = OUTPUT;
+    renderComposite(out.getContext('2d'), OUTPUT);
 
-      if (!oldScale || !newScale) return;
-
-      const center = cropCanvas.width / 2;
-
-      cropState.offsetX = center - (center - cropState.offsetX) * (newScale / oldScale);
-      cropState.offsetY = center - (center - cropState.offsetY) * (newScale / oldScale);
-      cropState.scale = newScale;
-
-      updateZoomLabel();
-      drawCropCanvas();
-    });
-
-    cropCanvas.addEventListener("mousedown", (event) => {
-      if (!cropState.image) return;
-
-      cropState.dragging = true;
-      cropCanvas.classList.add("dragging");
-
-      const p = getCanvasPointer(event, cropCanvas);
-      cropState.lastX = p.x;
-      cropState.lastY = p.y;
-    });
-
-    window.addEventListener("mousemove", (event) => {
-      if (!cropState.dragging) return;
-
-      const p = getCanvasPointer(event, cropCanvas);
-
-      cropState.offsetX += p.x - cropState.lastX;
-      cropState.offsetY += p.y - cropState.lastY;
-
-      cropState.lastX = p.x;
-      cropState.lastY = p.y;
-
-      drawCropCanvas();
-    });
-
-    window.addEventListener("mouseup", () => {
-      cropState.dragging = false;
-      cropCanvas.classList.remove("dragging");
-    });
-
-    cropCanvas.addEventListener("touchstart", (event) => {
-      if (!cropState.image) return;
-
-      event.preventDefault();
-
-      cropState.dragging = true;
-
-      const p = getCanvasPointer(event, cropCanvas);
-      cropState.lastX = p.x;
-      cropState.lastY = p.y;
-    }, { passive: false });
-
-    cropCanvas.addEventListener("touchmove", (event) => {
-      event.preventDefault();
-
-      if (!cropState.dragging) return;
-
-      const p = getCanvasPointer(event, cropCanvas);
-
-      cropState.offsetX += p.x - cropState.lastX;
-      cropState.offsetY += p.y - cropState.lastY;
-
-      cropState.lastX = p.x;
-      cropState.lastY = p.y;
-
-      drawCropCanvas();
-    }, { passive: false });
-
-    cropCanvas.addEventListener("touchend", () => {
-      cropState.dragging = false;
-    });
-
-    cropCanvas.addEventListener("wheel", (event) => {
-      if (!cropState.image) return;
-
-      event.preventDefault();
-
-      const delta = event.deltaY < 0 ? 1.06 : 0.94;
-      const oldScale = cropState.scale;
-
-      let newScale = oldScale * delta;
-      newScale = Math.min(Number(zoomRange.max), Math.max(Number(zoomRange.min), newScale));
-
-      const p = getCanvasPointer(event, cropCanvas);
-
-      cropState.offsetX = p.x - (p.x - cropState.offsetX) * (newScale / oldScale);
-      cropState.offsetY = p.y - (p.y - cropState.offsetY) * (newScale / oldScale);
-      cropState.scale = newScale;
-
-      zoomRange.value = newScale;
-
-      updateZoomLabel();
-      drawCropCanvas();
-    }, { passive: false });
-
-    cropBackBtn.addEventListener("click", () => {
-      showStep(stepUpload);
-    });
-
-    cropDoneBtn.addEventListener("click", async () => {
-      if (!cropState.image) return;
-
-      await ensureSoulLoaded();
-
-      composeState.croppedImage = createCroppedImage();
-
-      composeState.croppedImage.onload = () => {
-        resetComposeControls();
-        showStep(stepCompose);
-      };
-
-      composeState.croppedImage.onerror = () => {
-        setStatus(avatarStatus, "裁剪图片生成失败，请重新上传头像", true);
-        showStep(stepUpload);
-      };
-    });
-
-    [xRange, yRange, sizeRange, rotationRange].forEach(input => {
-      input.addEventListener("input", () => {
-        composeState.soulX = Number(xRange.value);
-        composeState.soulY = Number(yRange.value);
-        composeState.soulWidth = Number(sizeRange.value);
-        composeState.soulRotation = Number(rotationRange.value);
-
-        drawResult();
-      });
-    });
-
-    resetBtn.addEventListener("click", resetComposeControls);
-
-    saveBtn.addEventListener("click", () => {
-      drawResult();
-
-      const link = document.createElement("a");
-      link.download = "乐魂头像.png";
-      link.href = resultCanvas.toDataURL("image/png");
+    out.toBlob((blob) => {
+      if (!blob) {
+        setStatus(soulStatus, '导出失败，换浏览器试试', true);
+        return;
+      }
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      const stamp = new Date().toISOString().slice(0, 10);
+      link.download = `乐魂头像-${stamp}.png`;
+      link.href = url;
       link.click();
-    });
 
-    newBtn.addEventListener("click", () => {
-      avatarInput.value = "";
-      soulInput.value = "";
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      setStatus(soulStatus, '已导出 1024×1024 PNG');
+    }, 'image/png');
+  });
 
-      cropState.image = null;
-      composeState.croppedImage = null;
+  /* --------------------------------------------------------------- Init */
+  const boot = async () => {
+    transparentToggle.disabled = true;
+    drawResult();
 
-      setStatus(avatarStatus, "");
-      showStep(stepUpload);
-    });
+    try {
+      compose.soul = await loadDefaultSoul();
+      setStatus(soulStatus, '已载入默认乐魂素材');
+    } catch (error) {
+      setStatus(soulStatus, error.message, true);
+    }
 
-    ensureSoulLoaded();
-  </script>
+    drawResult();
+    setScreen(1);
+  };
+
+  boot();
+})();
+</script>
 </body>
 </html>
