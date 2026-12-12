@@ -572,6 +572,9 @@
     box-shadow: inset 2px 2px 0 #fff, inset -2px -2px 0 #5c5c5c;
   }
 
+  .field-pair { display: flex; flex-direction: column; gap: 14px; }
+  .toggle-row { display: flex; flex-direction: column; gap: 12px; }
+
   .row { display: flex; flex-wrap: wrap; gap: 10px; }
   .row.grow > * { flex: 1 1 0; }
 
@@ -685,6 +688,103 @@
     .row.grow { flex-direction: column; }
     .mc-btn { min-height: 46px; }
   }
+
+/* --------------------------------------------------------------------------
+   Mobile: one screen, no scrolling
+   -----------------------------------------------------------------───────── */
+@media (max-width: 720px) {
+  body { padding-bottom: 0; }
+  body::after { height: 58px; }
+
+  .app { width: calc(100% - 12px); padding: 10px 0 8px; }
+
+  .hero { margin-bottom: 8px; }
+  .hero-tag,
+  .hero p { display: none; }
+  h1 {
+    margin: 0 0 6px;
+    font-size: 21px;
+    letter-spacing: .04em;
+    text-shadow:
+      1px 0 0 var(--ink), -1px 0 0 var(--ink), 0 1px 0 var(--ink), 0 -1px 0 var(--ink),
+      0 4px 0 rgba(0, 0, 0, .3);
+  }
+
+  .hotbar { width: 100%; padding: 4px; gap: 4px; margin-bottom: 8px; }
+  .slot { padding: 5px 2px 6px; font-size: 10px; letter-spacing: .04em; }
+  .slot .num { font-size: 9px; top: 1px; left: 4px; }
+  .slot .icon { height: 18px; margin-bottom: 2px; }
+  .slot .icon svg { width: 18px; height: 18px; }
+  .xp { display: none; }
+
+  .panel { padding: 10px; }
+  .panel-narrow { max-width: none; }
+  .screen-head { margin-bottom: 8px; padding-bottom: 6px; }
+  .screen-head h2 { font-size: 15px; }
+  .screen-head .hint { display: none; }
+
+  /* upload */
+  .drop { padding: 16px 12px 14px; gap: 6px; }
+  .drop-art svg { width: 50px; height: 50px; }
+  .drop h2 { font-size: 17px; }
+  .drop p { font-size: 10.5px; line-height: 1.7; }
+  .chips { gap: 6px; margin-top: 8px; }
+  .chip { padding: 5px 8px; border-width: 2px; font-size: 10px; }
+
+  /* stage */
+  .stage-grid { gap: 10px; }
+  .frame { padding: 8px; max-width: clamp(200px, calc(100dvh - 366px), 100%); }
+  .frame .badge { top: -10px; left: 10px; padding: 2px 7px; font-size: 9px; letter-spacing: .12em; }
+
+  /* controls */
+  .controls { padding: 10px; gap: 9px; }
+  .field { gap: 5px; }
+  .field .top { font-size: 11px; }
+  .field small { display: none; }
+  input[type="range"] { height: 18px; }
+  input[type="range"]::-webkit-slider-thumb { width: 15px; height: 21px; }
+  input[type="range"]::-moz-range-thumb { width: 12px; height: 18px; }
+
+  .field-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .toggle-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  .switch { padding: 6px 8px; gap: 7px; font-size: 11px; }
+  .switch .lever { width: 38px; height: 18px; }
+  .switch .lever::after { width: 14px; }
+  .switch input:checked + .lever::after { left: 19px; }
+
+  .mc-btn { min-height: 40px; font-size: 12px; padding: 0 14px; }
+  .mc-btn.small { min-height: 34px; }
+  .row { gap: 8px; }
+  .row.grow { flex-direction: row; }
+
+  .file-pill { padding: 7px 9px; font-size: 10.5px; gap: 8px; }
+  .status { font-size: 11px; margin-top: 8px; }
+
+  footer { display: none; }
+
+  .compose-actions { display: grid; grid-template-columns: 1fr 1.5fr 1fr; }
+  .compose-actions .mc-btn { width: 100%; }
+
+  .hotbar { padding: 3px; }
+  .slot .icon { height: 14px; }
+  .slot .icon svg { width: 14px; height: 14px; }
+  .slot { padding: 4px 2px 5px; }
+
+  .file-pill { padding: 5px 8px; font-size: 10px; }
+  #soulStatus { display: none; }
+}
+
+@media (max-width: 720px) and (max-height: 720px) {
+  #screenCompose .frame { max-width: clamp(170px, calc(100dvh - 436px), 100%); }
+  #screenCrop .frame { max-width: clamp(170px, calc(100dvh - 392px), 100%); }
+  .hero { margin-bottom: 4px; }
+  h1 { font-size: 18px; margin-bottom: 4px; }
+  .hotbar { margin-bottom: 6px; }
+  .controls { gap: 7px; padding: 8px; }
+  .switch { padding: 5px 7px; font-size: 10.5px; }
+  .mc-btn { min-height: 36px; }
+}
 </style>
 </head>
 <body>
@@ -790,14 +890,16 @@
             <small>往外拉可以看到更多细节，往内推可以把主体放大</small>
           </div>
 
-          <div class="field">
-            <div class="top"><span>水平位置</span><span class="val" id="offsetXValue">50</span></div>
-            <input id="offsetXRange" type="range" min="0" max="100" step="1" value="50" />
-          </div>
+          <div class="field-pair">
+            <div class="field">
+              <div class="top"><span>水平</span><span class="val" id="offsetXValue">50</span></div>
+              <input id="offsetXRange" type="range" min="0" max="100" step="1" value="50" />
+            </div>
 
-          <div class="field">
-            <div class="top"><span>垂直位置</span><span class="val" id="offsetYValue">50</span></div>
-            <input id="offsetYRange" type="range" min="0" max="100" step="1" value="50" />
+            <div class="field">
+              <div class="top"><span>垂直</span><span class="val" id="offsetYValue">50</span></div>
+              <input id="offsetYRange" type="range" min="0" max="100" step="1" value="50" />
+            </div>
           </div>
 
           <div class="row grow">
@@ -823,26 +925,30 @@
         </div>
 
         <aside class="controls">
-          <label class="switch">
-            <input type="checkbox" id="circleToggle" />
-            <span class="lever"></span>
-            圆形头像（导出时裁成圆）
-          </label>
+          <div class="toggle-row">
+            <label class="switch">
+              <input type="checkbox" id="circleToggle" />
+              <span class="lever"></span>
+              圆形头像
+            </label>
 
-          <label class="switch">
-            <input type="checkbox" id="transparentToggle" />
-            <span class="lever"></span>
-            圆外透明（PNG 无背景）
-          </label>
-
-          <div class="field">
-            <div class="top"><span>乐魂大小</span><span class="val" id="sizeLabel">64%</span></div>
-            <input id="sizeRange" type="range" min="10" max="120" step="1" value="64" />
+            <label class="switch">
+              <input type="checkbox" id="transparentToggle" />
+              <span class="lever"></span>
+              圆外透明
+            </label>
           </div>
 
-          <div class="field">
-            <div class="top"><span>旋转</span><span class="val" id="rotationLabel">-14°</span></div>
-            <input id="rotationRange" type="range" min="-180" max="180" step="1" value="-14" />
+          <div class="field-pair">
+            <div class="field">
+              <div class="top"><span>大小</span><span class="val" id="sizeLabel">64%</span></div>
+              <input id="sizeRange" type="range" min="10" max="120" step="1" value="64" />
+            </div>
+
+            <div class="field">
+              <div class="top"><span>旋转</span><span class="val" id="rotationLabel">-14°</span></div>
+              <input id="rotationRange" type="range" min="-180" max="180" step="1" value="-14" />
+            </div>
           </div>
 
           <div class="file-pill">
@@ -852,11 +958,11 @@
           </div>
           <div class="status" id="soulStatus" style="text-align:left;margin-top:-4px"></div>
 
-          <div class="row grow">
+          <div class="row grow compose-actions">
             <button id="resetBtn" class="mc-btn" type="button">复位</button>
             <button id="saveBtn" class="mc-btn gold" type="button">保存 PNG</button>
+            <button id="newBtn" class="mc-btn danger" type="button">重做</button>
           </div>
-          <button id="newBtn" class="mc-btn danger" type="button">换一张重做</button>
         </aside>
       </div>
     </section>
